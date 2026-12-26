@@ -1,5 +1,7 @@
 # DataConCile
 
+[Open the Streamlit demo](https://dataconcile-imkrish.streamlit.app/)
+
 Compare two lists of references without losing repeated or missing IDs. Try the built-in example first. The two A7 entries on the left make the single A7 on the right ambiguous.
 
 Run with Python 3.11:
