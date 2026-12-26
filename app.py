@@ -1,13 +1,18 @@
 from io import BytesIO
 import pandas as pd
 import streamlit as st
-from matching import compare
+from matching import compare, apply_reviews
 
 st.set_page_config(page_title="DataConCile", layout="wide")
 st.title("DataConCile")
 st.caption("Compare two lists of IDs or names. Use the sample below or upload both files.")
 controls, results = st.columns([1, 2.3], gap="large")
 controls.subheader("Source files")
+with controls.expander("Download sample CSVs"):
+    for side, ids in [("A", ["INV-101", "INV-102", "INV-103", "INV-103", "PAY-205", "REC-900"]),
+                      ("B", ["INV-101", "inv102", "INV-103", "PAY-206", "ORD-777"])]:
+        sample = pd.DataFrame({"Reference": ids, "Batch": ["Demo"] * len(ids)})
+        st.download_button(f"Sample {side}", sample.to_csv(index=False), f"sample-{side}.csv", "text/csv")
 a = b = controls
 uploads = [col.file_uploader(label, type=["csv", "xlsx"]) for col, label in [(a, "Dataset A"), (b, "Dataset B")]]
 if any(uploads) and not all(uploads):
@@ -36,10 +41,35 @@ try:
 except ValueError as error:
     st.warning(str(error))
     st.stop()
+# Clear decisions when the inputs or matching settings change.
+context = ([getattr(f, "file_id", None) for f in uploads], keys, threshold)
+if st.session_state.get("context") != context:
+    st.session_state.context = context
+    st.session_state.decisions = {}
+decisions = st.session_state.decisions
+pending = report[report.Status == "Review suggestion"]
+if not pending.empty:
+    with controls.expander("Review suggestions", expanded=True):
+        labels = {i: f"A{int(r['Left row'])} {r['Left key']} ↔ B{int(r['Right row'])} {r['Right key']}"
+                  for i, r in pending.iterrows()}
+        index = st.selectbox("Suggested pair", list(labels), format_func=labels.get)
+        accept, reject, undo = st.columns(3)
+        if accept.button("Accept"):
+            try:
+                apply_reviews(report, {**decisions, index: "Accepted"})
+                decisions[index] = "Accepted"
+            except ValueError as error:
+                st.warning(str(error))
+        if reject.button("Reject"):
+            decisions[index] = "Rejected"
+        if undo.button("Undo"):
+            decisions.pop(index, None)
+        st.caption(f"{decisions.get(index, 'Pending')} · Decisions reset if you change files, keys or threshold.")
+report = apply_reviews(report, decisions)
 report = report.rename(columns={"Left row": "Row A", "Right row": "Row B",
                                 "Left key": "Key A", "Right key": "Key B"})
 report["Status"] = report.Status.replace({"Left only": "A only", "Right only": "B only"})
-colors = {"Exact": "🟢", "Normalized": "🔵", "Review suggestion": "🟡",
+colors = {"Accepted": "🟢", "Rejected": "🔴", "Exact": "🟢", "Normalized": "🔵", "Review suggestion": "🟡",
           "Duplicate key": "🟠", "Missing key": "🔴", "A only": "⚪", "B only": "⚪"}
 counts = report.Status.value_counts()
 with results:
@@ -50,8 +80,12 @@ with results:
               "Review suggestion": "Suggestions", "Duplicate key": "Duplicate rows"}
     for col, status in zip(st.columns(4), labels):
         col.metric(labels[status], int(counts.get(status, 0)))
+    matched = sum(counts.get(s, 0) for s in ["Exact", "Normalized", "Accepted"])
+    if keys[0]:
+        rate = matched / len(keys[0])
+        st.progress(float(rate), text=f"Dataset A match rate: {rate:.2%} ({matched} of {len(keys[0])} rows)")
     if counts.get("Review suggestion", 0):
-        st.caption("Suggestions are unconfirmed. A suggested B record also appears under B only.")
+        st.caption("Suggestions are unconfirmed. Each B row can be accepted once.")
     if not report.empty:
         with st.expander("Report rows by status"):
             st.bar_chart(counts.rename("Rows"), horizontal=True, color="#159B91", height=220)

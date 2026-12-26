@@ -14,3 +14,9 @@ Choose a text key from each CSV or first XLSX sheet. Row numbers start at 1 afte
 Similarity is 100 × (1 − Levenshtein distance / longer key length). Only the closest suggestion is shown per left row. Ties use the first candidate. Multiple suggestions can reference the same right row, so do not count them as matches. Disable suggestions above 25,000 candidate pairs.
 
 Run `python -m unittest` for the checks.
+
+## Review close matches
+
+Use the sample CSVs in Source files or try the built-in example. At 70%, accepting Krishna ↔ Krishan changes the match rate from 2/7 to 3/7. Exact, normalized and manually accepted pairs count towards that rate. Missing and duplicate rows remain in the denominator. A B row can be accepted once.
+
+Reject keeps a record of the candidate without pairing it. Undo returns it to pending. Download the report before changing inputs, changing the threshold or closing the session. Decisions are temporary.

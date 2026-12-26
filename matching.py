@@ -63,3 +63,19 @@ def compare(left, right, threshold=85):
     for _, b in pending[1]:
         add(blank, b, "Right only")
     return pd.DataFrame(rows, columns=["Left row", "Left key", "Right row", "Right key", "Status", "Similarity %"])
+
+
+def apply_reviews(report, decisions):
+    result = report.copy()
+    suggestions = report[report.Status == "Review suggestion"]
+    claimed = set()
+    for idx, row in suggestions.iterrows():
+        decision = decisions.get(idx)
+        if decision == "Accepted":
+            if row["Right row"] in claimed:
+                raise ValueError("This B row is already matched. Undo its earlier match first.")
+            claimed.add(row["Right row"])
+        if decision in ("Accepted", "Rejected"):
+            result.at[idx, "Status"] = decision
+    resolved = (result.Status == "Right only") & result["Right row"].isin(claimed)
+    return result[~resolved].copy()
