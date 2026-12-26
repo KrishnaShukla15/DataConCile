@@ -16,4 +16,11 @@ class MatchingTests(unittest.TestCase):
 
     def test_app(self):
         from streamlit.testing.v1 import AppTest
-        self.assertFalse(AppTest.from_file("app.py").run(timeout=30).exception)
+        app = AppTest.from_file("app.py").run(timeout=30)
+        self.assertFalse(app.exception)
+        self.assertEqual([m.value for m in app.metric], ["1", "1", "1", "3"])
+        app.selectbox[2].select("Duplicate key").run()
+        self.assertEqual(len(app.dataframe[-1].value), 3)
+        app.slider[0].set_value(80).run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.metric[2].value, "0")
