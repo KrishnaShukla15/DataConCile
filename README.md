@@ -25,7 +25,7 @@ Similarity is 100 × (1 − Levenshtein distance / longer key length). Only the 
 
 **Downloadable CSVs** — The files under **Source files** contain a different set of IDs. Upload both files to try an exact match (`INV-101`), a normalized match (`INV-102` and `inv102`) and a duplicate (`INV-103`).
 
- Exact, normalized and manually accepted pairs count towards that rate. The total includes all seven rows in A, even those with missing or duplicate IDs. You can accept each row in B only once.
+The match rate counts exact, normalized and accepted pairs. All seven rows in A count toward the total, including missing and duplicate IDs. Each row in B can be accepted only once.
 
 Reject keeps a record of the candidate without pairing it. Undo returns it to pending. Download the report before changing inputs, changing the threshold or closing the session. Decisions are temporary.
 
