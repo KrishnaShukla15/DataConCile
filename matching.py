@@ -52,7 +52,10 @@ def compare(left, right, threshold=85):
                 length = max(len(x), len(y))
                 if length > 50:
                     continue
-                score = 100 * (1 - distance(x, y) / length)
+                if 100 * min(len(x), len(y)) < threshold * length:
+                    continue
+                # Multiply first so an exact 33/50 stays at the 66% cutoff.
+                score = 100 * (length - distance(x, y)) / length
                 if score > best:
                     best, candidate = score, b
         if threshold and best >= threshold:

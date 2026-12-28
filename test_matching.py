@@ -6,6 +6,12 @@ class MatchingTests(unittest.TestCase):
     def test_distance(self):
         self.assertEqual(distance("kitten", "sitting"), 3)
 
+    def test_inclusive_cutoff(self):
+        a = ["a" * 50]
+        b = ["a" * 33 + "b" * 17]
+        self.assertEqual(compare(a, b, 66).iloc[0]["Similarity %"], 66)
+        self.assertEqual(compare(a, b, 67).Status.tolist(), ["Left only", "Right only"])
+
     def test_pairing(self):
         report = compare(["001", "A-1", "abcde"], ["001", "a1", "abcdx"], 75)
         self.assertEqual(report.Status.tolist(), ["Exact", "Normalized", "Review suggestion", "Right only"])
