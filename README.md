@@ -1,32 +1,38 @@
 # DataConCile
 
-[Open the Streamlit demo](https://dataconcile-imkrish.streamlit.app/)
+[Try the sample files](https://dataconcile-imkrish.streamlit.app/)
 
-In the built-in example, `A7` appears twice in one file and once in the other. Which row should match? DataConCile flags all three rows for review instead of guessing.
+DataConCile compares IDs in two CSV or Excel files. It shows which IDs match, which are missing and which need a decision. The Excel report includes the IDs, row numbers and review results. Other columns are outside the comparison.
+
+## Try it without uploading anything
+
+Leave both uploads empty and set **Minimum similarity** to 70%.
+
+- `Inv-002` matches `INV002` after formatting differences are removed.
+- `A7` appears twice in one file and once in the other. All three rows need review because there is no unique pair.
+- Accept the suggested pair `Krishna` and `Krishan`. The match count for file A goes from 2 of 7 to 3 of 7. Missing and duplicate IDs still count toward the total.
+
+**Download the report before changing files, changing the threshold or closing the session.** Review decisions are temporary.
+
+## Compare your own files
+
+Choose one ID column per file. Excel imports use the first sheet. Row 1 is the first row after the header. The downloadable examples under **Source files** use a different set of invoice IDs from the built-in example.
+
+The [matching code](matching.py) ignores case, spaces, hyphens, dots and underscores. Check whether those differences matter for your IDs before relying on a match.
+
+For unmatched IDs, the app suggests the closest spelling using Levenshtein distance. One edit in a five-character ID gives a similarity score of 80%. Ties go to the first candidate. Several rows can suggest the same ID, but you can accept it only once. **Reject** records your decision and **Undo** returns the suggestion to pending.
+
+Suggestions skip IDs longer than 50 characters after cleanup. Above 25,000 candidate pairs, disable suggestions or use smaller batches.
 
 ## Run locally
 
-With Python 3.11
+With Python 3.11, run
 
-    pip install -r requirements.txt
-    streamlit run app.py
+```sh
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
 
-Or run `docker build -t dataconcile .` then `docker run --rm -p 127.0.0.1:8501:8501 dataconcile` and open http://localhost:8501.
+For Docker, run `docker build -t dataconcile .` and then `docker run --rm -p 127.0.0.1:8501:8501 dataconcile`. Open http://localhost:8501.
 
-## How matching works
-
-Choose an ID column in each file. For Excel files, the app reads the first sheet. Row numbers start at 1 after the header. DataConCile ignores case, spaces, hyphens, dots and underscores when it normalizes IDs. For example, `Inv-002` matches `INV002`. Check that these differences are safe to ignore in your data. The export compares keys only.
-
-Similarity is 100 × (1 − Levenshtein distance / longer key length). Only the closest suggestion is shown per left row. Ties use the first candidate. Multiple suggestions can reference the same right row, so do not count them as matches. Disable suggestions above 25,000 candidate pairs.
-
-## Review close matches
-
-**Built-in example** — Leave both upload fields empty and set the minimum similarity to 70%. Accept the suggestion `Krishna` ↔ `Krishan`. The match rate for A goes from 2/7 to 3/7.
-
-**Downloadable CSVs** — The files under **Source files** contain a different set of IDs. Upload both files to try an exact match (`INV-101`), a normalized match (`INV-102` and `inv102`) and a duplicate (`INV-103`).
-
-The match rate counts exact, normalized and accepted pairs. All seven rows in A count toward the total, including missing and duplicate IDs. Each row in B can be accepted only once.
-
-Reject keeps a record of the candidate without pairing it. Undo returns it to pending. Download the report before changing inputs, changing the threshold or closing the session. Decisions are temporary.
-
-Run `python -m unittest` to check the matching logic. The `browser-previews` artifact in GitHub Actions shows the sample report at desktop and phone widths.
+Run `python -m unittest` to check the matching logic. GitHub Actions saves desktop and phone screenshots in the `browser-previews` artifact.
